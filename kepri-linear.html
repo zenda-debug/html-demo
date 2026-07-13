@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>전력연구원 KEPRI — AI 대전환을 위한 K-전력기술</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/variable/pretendardvariable-dynamic-subset.min.css" rel="stylesheet">
+<style>
+/* ============================================================
+   TOKENS — SLIDE-linear-dark.md (LOCKED)
+   ============================================================ */
+:root{
+  --canvas:#08090A;
+  --panel:#0F1011;
+  --surface:#191A1B;
+  --surface-el:#28282C;
+  --text-1:#F7F8F8;
+  --text-2:#D0D6E0;
+  --text-3:#8A8F98;
+  --hairline:rgba(255,255,255,0.08);
+  --hairline-sub:rgba(255,255,255,0.05);
+  --indigo:#5E6AD2;
+  --violet:#7170FF;
+  --violet-hi:#828FFF;
+
+  --sans:'Inter','Inter Variable','Pretendard Variable',system-ui,sans-serif;
+  --kr:'Pretendard Variable','Inter',system-ui,sans-serif;
+  --mono:'Berkeley Mono','SF Mono','Cascadia Mono','Pretendard Variable',ui-monospace,monospace;
+
+  --slide-transition:480ms;                       /* ≥360ms LOCKED */
+  --slide-ease:cubic-bezier(0.2,0.8,0.2,1);       /* Linear ease */
+  --child-ease:cubic-bezier(0.16,1,0.3,1);        /* easeOutExpo */
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{height:100%;background:var(--canvas);}
+body{
+  font-family:var(--sans);
+  font-feature-settings:"cv01","ss03";            /* Linear 정체성 */
+  color:var(--text-1);
+  overflow:hidden;
+  -webkit-font-smoothing:antialiased;
+}
+
+/* ============================================================
+   STAGE — 1920×1080 viewport scaling (base-rule §4)
+   ============================================================ */
+.deck{
+  position:fixed;inset:0;
+  display:flex;align-items:center;justify-content:center;
+  background:var(--canvas);
+}
+.stage{
+  width:1920px;height:1080px;
+  position:relative;
+  transform-origin:center;
+}
+
+/* ============================================================
+   SLIDE BASE — 🔒 LOCKED (opacity-only, full-bleed)
+   ============================================================ */
+.slide{
+  position:absolute;inset:0;
+  opacity:0;
+  transition:opacity var(--slide-transition) var(--slide-ease);
+  pointer-events:none;
+  overflow:hidden;
+  background:var(--canvas);
+}
+.slide.active{opacity:1;pointer-events:auto;}
+
+/* 직계 자식 baseline stagger (opacity + translateY) */
+.slide > *:not(.bg):not(.self){
+  opacity:0;
+  transform:translateY(40px);
+  transition:opacity 700ms var(--child-ease),transform 700ms var(--child-ease);
+}
+.slide.active > *:not(.bg):not(.self){opacity:1;transform:translateY(0);}
+.slide.active > *:nth-child(1){transition-delay:140ms;}
+.slide.active > *:nth-child(2){transition-delay:300ms;}
+.slide.active > *:nth-child(3){transition-delay:460ms;}
+.slide.active > *:nth-child(4){transition-delay:620ms;}
+.slide.active > *:nth-child(5){transition-delay:780ms;}
+
+/* ============================================================
+   HUD — 🔒 우측 상단 고정 (LOCKED)
+   ============================================================ */
+.hud{
+  position:fixed;
+  top:24px;right:32px;
+  z-index:100;
+}
+.hud .counter{
+  font-family:var(--mono);
+  font-size:18px;font-weight:510;
+  letter-spacing:1.2px;
+  color:var(--text-3);
+  padding:8px 16px;
+  border:1px solid var(--hairline-sub);
+  border-radius:8px;
+  background:rgba(255,255,255,0.02);
+  backdrop-filter:blur(8px);
+}
+
+/* ============================================================
+   LASER POINTER — base-rule 그대로 (색상 변경 금지)
+   ============================================================ */
+.laser{
+  position:fixed;
+  width:22px;height:22px;
+  border-radius:50%;
+  background:radial-gradient(circle,#ff2d2d 0%,#ff2d2d 30%,rgba(255,45,45,0.55) 55%,rgba(255,45,45,0) 80%);
+  box-shadow:0 0 28px 8px rgba(255,45,45,0.45);
+  pointer-events:none;
+  transform:translate(-50%,-50%);
+  z-index:9999;
+  display:none;
+}
+.laser.active{display:block;}
+body.laser-mode,body.laser-mode *{cursor:none !important;}
+
+/* ============================================================
+   공통 조각
+   ============================================================ */
+.eyebrow{
+  font-family:var(--mono);
+  font-size:22px;font-weight:510;
+  letter-spacing:2.4px;text-transform:uppercase;
+  color:var(--text-3);
+}
+.eyebrow .tick{color:var(--violet-hi);}
+.h1{
+  font-size:72px;font-weight:510;
+  line-height:1;letter-spacing:-3.6px;
+  color:var(--text-1);
+  margin-top:20px;
+}
+
+/* ============================================================
+   SLIDE 1 — COVER
+   ============================================================ */
+.cover{padding:96px;display:flex;flex-direction:column;justify-content:center;}
+
+.cover .bg{position:absolute;inset:0;width:100%;height:100%;}
+.cover .bg .gridline{
+  stroke:rgba(94,106,210,0.30);stroke-width:1.5;fill:none;
+  stroke-dasharray:1;stroke-dashoffset:1;
+}
+.cover.active .bg .gridline{
+  transition:stroke-dashoffset 1600ms cubic-bezier(0.4,0,0.2,1);
+  stroke-dashoffset:0;
+}
+.cover.active .bg .gridline:nth-of-type(1){transition-delay:250ms;}
+.cover.active .bg .gridline:nth-of-type(2){transition-delay:450ms;}
+.cover.active .bg .gridline:nth-of-type(3){transition-delay:650ms;}
+.cover.active .bg .gridline:nth-of-type(4){transition-delay:850ms;}
+.cover .bg .gridnode{
+  fill:var(--canvas);stroke:rgba(130,143,255,0.55);stroke-width:1.5;
+  opacity:0;transform-origin:center;transform-box:fill-box;transform:scale(0);
+}
+.cover.active .bg .gridnode{
+  transition:opacity 400ms var(--child-ease) 1300ms,transform 400ms var(--child-ease) 1300ms;
+  opacity:1;transform:scale(1);
+}
+
+.cover-label{position:absolute;top:96px;left:96px;}
+.wordmark{
+  display:flex;gap:6px;
+  font-size:128px;font-weight:590;
+  letter-spacing:-2px;line-height:1;
+  color:var(--violet-hi);
+  text-shadow:0 0 72px rgba(113,112,255,0.55);
+  margin-bottom:36px;
+}
+.wordmark .lt{
+  display:inline-block;
+  opacity:0;transform:translateY(36px);
+  transition:opacity 640ms var(--child-ease),transform 640ms var(--child-ease);
+}
+.cover.active .wordmark .lt{opacity:1;transform:translateY(0);}
+.cover.active .wordmark .lt:nth-child(1){transition-delay:220ms;}
+.cover.active .wordmark .lt:nth-child(2){transition-delay:310ms;}
+.cover.active .wordmark .lt:nth-child(3){transition-delay:400ms;}
+.cover.active .wordmark .lt:nth-child(4){transition-delay:490ms;}
+.cover.active .wordmark .lt:nth-child(5){transition-delay:580ms;}
+
+.cover-title{
+  font-family:var(--kr);
+  font-size:144px;font-weight:510;
+  line-height:0.95;letter-spacing:-7.2px;
+  color:var(--text-1);
+}
+.cover-tagline{
+  font-family:var(--kr);
+  font-size:36px;font-weight:400;
+  letter-spacing:-0.5px;line-height:1.45;
+  color:var(--text-2);
+  margin-top:40px;
+}
+.cover-meta{
+  position:absolute;bottom:96px;left:96px;
+  font-family:var(--mono);
+  font-size:20px;font-weight:510;
+  letter-spacing:1.2px;
+  color:var(--text-3);
+}
+.cover-meta .sep{color:rgba(255,255,255,0.2);margin:0 14px;}
+
+/* ============================================================
+   SLIDE 2 — METRICS + CHART
+   ============================================================ */
+.metric{padding:96px;display:grid;grid-template-columns:640px 1fr;column-gap:64px;grid-template-rows:auto 1fr;}
+.metric > header{grid-column:1 / -1;margin-bottom:56px;}
+
+.metric-col{display:flex;flex-direction:column;justify-content:center;gap:56px;}
+.big-metric .count-value{
+  font-size:200px;font-weight:590;
+  line-height:0.9;letter-spacing:-10px;
+  color:var(--violet-hi);
+  font-variant-numeric:tabular-nums;
+}
+.big-metric .m-label,
+.sub-metric .m-label{
+  font-family:var(--mono);
+  font-size:20px;font-weight:510;
+  letter-spacing:2px;color:var(--text-3);
+  margin-top:14px;
+}
+.sub-row{display:flex;gap:64px;}
+.sub-metric .count-value{
+  font-size:96px;font-weight:590;
+  line-height:1;letter-spacing:-4.8px;
+  color:var(--text-1);
+  font-variant-numeric:tabular-nums;
+}
+
+.chart{
+  display:flex;flex-direction:column;
+  border:1px solid var(--hairline-sub);
+  border-radius:16px;
+  background:rgba(255,255,255,0.02);
+  padding:48px 56px 40px;
+}
+.chart-legend{display:flex;gap:36px;margin-bottom:36px;}
+.chart-legend .li{
+  display:flex;align-items:center;gap:12px;
+  font-family:var(--kr);font-size:20px;font-weight:510;color:var(--text-2);
+}
+.chart-legend .sw{width:22px;height:22px;border-radius:5px;}
+.sw.total{background:var(--indigo);}
+.sw.cur{background:rgba(255,255,255,0.16);border:1px solid var(--hairline);}
+
+.chart-plot{
+  flex:1;display:flex;align-items:flex-end;justify-content:space-between;
+  border-bottom:1px solid var(--hairline);
+  padding:0 24px;
+}
+.ygroup{display:flex;flex-direction:column;align-items:center;}
+.bars{display:flex;align-items:flex-end;gap:10px;height:480px;}
+.barwrap{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:480px;}
+.bval{
+  font-family:var(--mono);font-size:18px;font-weight:510;
+  color:var(--text-3);margin-bottom:10px;
+  font-variant-numeric:tabular-nums;
+  opacity:0;transition:opacity 400ms var(--child-ease);
+}
+.bar{
+  width:52px;border-radius:6px 6px 0 0;
+  transform:scaleY(0);transform-origin:bottom;
+  transition:transform 680ms var(--child-ease);
+}
+.bar.total{background:linear-gradient(180deg,var(--violet) 0%,var(--indigo) 100%);}
+.bar.cur{background:rgba(255,255,255,0.16);border:1px solid var(--hairline);border-bottom:none;}
+
+.metric.active .bar{transform:scaleY(1);}
+.metric.active .bval{opacity:1;}
+.metric.active .ygroup:nth-child(1) .bar{transition-delay:480ms;}
+.metric.active .ygroup:nth-child(2) .bar{transition-delay:610ms;}
+.metric.active .ygroup:nth-child(3) .bar{transition-delay:740ms;}
+.metric.active .ygroup:nth-child(4) .bar{transition-delay:870ms;}
+.metric.active .ygroup:nth-child(1) .bval{transition-delay:800ms;}
+.metric.active .ygroup:nth-child(2) .bval{transition-delay:930ms;}
+.metric.active .ygroup:nth-child(3) .bval{transition-delay:1060ms;}
+.metric.active .ygroup:nth-child(4) .bval{transition-delay:1190ms;}
+
+.ylab{
+  font-size:28px;font-weight:510;color:var(--text-2);
+  margin-top:20px;font-variant-numeric:tabular-nums;
+}
+.ycnt{
+  font-family:var(--mono);font-size:18px;font-weight:510;
+  letter-spacing:1px;color:var(--text-3);margin-top:6px;
+}
+.chart-note{
+  font-family:var(--mono);font-size:18px;font-weight:510;
+  letter-spacing:1px;color:var(--text-3);
+  margin-top:22px;text-align:right;
+}
+
+/* ============================================================
+   SLIDE 3 — ORG (1실 8소 2센터, 방사형)
+   ============================================================ */
+.org{padding:96px;}
+.org > header{position:relative;z-index:3;}
+
+.org-wrap{position:absolute;inset:0;}
+.org-lines{position:absolute;inset:0;width:100%;height:100%;}
+.org-lines line{
+  stroke:rgba(94,106,210,0.4);stroke-width:1.5;
+  stroke-dasharray:1;stroke-dashoffset:1;
+}
+.org.active .org-lines line{
+  transition:stroke-dashoffset 620ms cubic-bezier(0.4,0,0.2,1);
+  stroke-dashoffset:0;
+}
+.org.active .org-lines line:nth-child(1){transition-delay:320ms;}
+.org.active .org-lines line:nth-child(2){transition-delay:380ms;}
+.org.active .org-lines line:nth-child(3){transition-delay:440ms;}
+.org.active .org-lines line:nth-child(4){transition-delay:500ms;}
+.org.active .org-lines line:nth-child(5){transition-delay:560ms;}
+.org.active .org-lines line:nth-child(6){transition-delay:620ms;}
+.org.active .org-lines line:nth-child(7){transition-delay:680ms;}
+.org.active .org-lines line:nth-child(8){transition-delay:740ms;}
+.org.active .org-lines line:nth-child(9){transition-delay:800ms;}
+.org.active .org-lines line:nth-child(10){transition-delay:860ms;}
+.org.active .org-lines line:nth-child(11){transition-delay:920ms;}
+
+.org-center{
+  position:absolute;left:960px;top:600px;
+  transform:translate(-50%,-50%) scale(0.85);
+  font-size:44px;font-weight:590;letter-spacing:-1px;
+  color:var(--violet-hi);
+  padding:30px 52px;border-radius:16px;
+  background:var(--surface);
+  border:1px solid rgba(113,112,255,0.45);
+  box-shadow:0 0 64px rgba(113,112,255,0.28);
+  opacity:0;z-index:2;
+  transition:opacity 520ms var(--child-ease) 180ms,transform 520ms var(--child-ease) 180ms;
+}
+.org.active .org-center{opacity:1;transform:translate(-50%,-50%) scale(1);}
+
+.org-card{
+  position:absolute;
+  transform:translate(-50%,-50%) scale(0.85);
+  opacity:0;z-index:2;
+  font-family:var(--kr);
+  font-size:28px;font-weight:510;letter-spacing:-0.5px;
+  color:var(--text-1);
+  padding:20px 32px;border-radius:12px;
+  background:rgba(255,255,255,0.04);
+  border:1px solid var(--hairline);
+  white-space:nowrap;
+  transition:opacity 460ms var(--child-ease),transform 460ms var(--child-ease);
+}
+.org.active .org-card{opacity:1;transform:translate(-50%,-50%) scale(1);}
+.org-card.office{border-color:rgba(113,112,255,0.5);color:var(--violet-hi);}
+.org-card.center-c{background:rgba(94,106,210,0.10);}
+.org.active .org-card:nth-of-type(1){transition-delay:440ms;}
+.org.active .org-card:nth-of-type(2){transition-delay:500ms;}
+.org.active .org-card:nth-of-type(3){transition-delay:560ms;}
+.org.active .org-card:nth-of-type(4){transition-delay:620ms;}
+.org.active .org-card:nth-of-type(5){transition-delay:680ms;}
+.org.active .org-card:nth-of-type(6){transition-delay:740ms;}
+.org.active .org-card:nth-of-type(7){transition-delay:800ms;}
+.org.active .org-card:nth-of-type(8){transition-delay:860ms;}
+.org.active .org-card:nth-of-type(9){transition-delay:920ms;}
+.org.active .org-card:nth-of-type(10){transition-delay:980ms;}
+.org.active .org-card:nth-of-type(11){transition-delay:1040ms;}
+
+/* ============================================================
+   SLIDE 4 — RESEARCH DOMAINS (2×2)
+   ============================================================ */
+.domains{padding:96px;display:flex;flex-direction:column;}
+.domain-grid{
+  flex:1;margin-top:64px;
+  display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;
+  gap:32px;
+}
+.dcard{
+  border-radius:16px;
+  background:rgba(255,255,255,0.02);
+  border:1px solid var(--hairline-sub);
+  padding:52px 56px;
+  display:flex;flex-direction:column;justify-content:flex-end;gap:18px;
+  opacity:0;transform:translateY(36px) scale(0.97);
+  transition:opacity 640ms var(--child-ease),transform 640ms var(--child-ease),
+             border-color 300ms ease,box-shadow 300ms ease,background 300ms ease;
+}
+.domains.active .dcard{opacity:1;transform:translateY(0) scale(1);}
+/* 대각선 stagger: TL → TR/BL → BR */
+.domains.active .dcard:nth-child(1){transition-delay:280ms;}
+.domains.active .dcard:nth-child(2){transition-delay:450ms;}
+.domains.active .dcard:nth-child(3){transition-delay:520ms;}
+.domains.active .dcard:nth-child(4){transition-delay:680ms;}
+.dcard:hover{
+  border-color:rgba(113,112,255,0.5);
+  background:rgba(255,255,255,0.04);
+  box-shadow:0 0 56px rgba(113,112,255,0.18);
+}
+.dcard svg{width:48px;height:48px;stroke:var(--violet-hi);stroke-width:1.8;fill:none;
+  stroke-linecap:round;stroke-linejoin:round;margin-bottom:auto;}
+.dcard h3{
+  font-family:var(--kr);
+  font-size:44px;font-weight:510;letter-spacing:-2px;line-height:1.1;
+  color:var(--text-1);
+}
+.dcard p{
+  font-family:var(--kr);
+  font-size:28px;font-weight:400;line-height:1.55;
+  color:var(--text-2);
+}
+
+/* ============================================================
+   SLIDE 5 — TIMELINE (1961 → 현재)
+   ============================================================ */
+.history{padding:96px;display:flex;flex-direction:column;}
+.tl{position:absolute;left:0;right:0;top:280px;bottom:0;}
+.tl-axis{
+  position:absolute;left:96px;right:96px;top:50%;height:2px;
+  background:linear-gradient(90deg,var(--indigo),rgba(113,112,255,0.35));
+  transform:scaleX(0);transform-origin:left;
+  transition:transform 1000ms cubic-bezier(0.4,0,0.2,1) 220ms;
+}
+.history.active .tl-axis{transform:scaleX(1);}
+.tl-item{position:absolute;top:50%;width:0;}
+.tl-dot{
+  position:absolute;left:0;top:0;
+  width:18px;height:18px;border-radius:50%;
+  transform:translate(-50%,-50%) scale(0);
+  background:var(--canvas);
+  border:2px solid var(--violet-hi);
+  box-shadow:0 0 20px rgba(113,112,255,0.5);
+  transition:transform 380ms var(--child-ease);
+}
+.history.active .tl-dot{transform:translate(-50%,-50%) scale(1);}
+.tl-year{
+  position:absolute;left:0;transform:translateX(-50%);
+  font-family:var(--mono);
+  font-size:34px;font-weight:590;letter-spacing:-0.5px;
+  color:var(--violet-hi);
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+}
+.tl-label{
+  position:absolute;left:0;transform:translateX(-50%);
+  font-family:var(--kr);
+  font-size:28px;font-weight:510;letter-spacing:-0.5px;
+  color:var(--text-2);
+  white-space:nowrap;text-align:center;
+}
+.tl-item.up .tl-year{bottom:44px;}
+.tl-item.up .tl-label{bottom:100px;}
+.tl-item.down .tl-year{top:44px;}
+.tl-item.down .tl-label{top:104px;}
+.tl-year,.tl-label{
+  opacity:0;margin-top:0;
+  transition:opacity 460ms var(--child-ease),transform 460ms var(--child-ease);
+}
+.tl-item.up .tl-year,.tl-item.up .tl-label{transform:translateX(-50%) translateY(14px);}
+.tl-item.down .tl-year,.tl-item.down .tl-label{transform:translateX(-50%) translateY(-14px);}
+.history.active .tl-year,.history.active .tl-label{opacity:1;transform:translateX(-50%) translateY(0);}
+.history.active .tl-item:nth-child(2) .tl-dot{transition-delay:240ms;}
+.history.active .tl-item:nth-child(3) .tl-dot{transition-delay:370ms;}
+.history.active .tl-item:nth-child(4) .tl-dot{transition-delay:500ms;}
+.history.active .tl-item:nth-child(5) .tl-dot{transition-delay:630ms;}
+.history.active .tl-item:nth-child(6) .tl-dot{transition-delay:760ms;}
+.history.active .tl-item:nth-child(7) .tl-dot{transition-delay:890ms;}
+.history.active .tl-item:nth-child(2) .tl-year,.history.active .tl-item:nth-child(2) .tl-label{transition-delay:350ms;}
+.history.active .tl-item:nth-child(3) .tl-year,.history.active .tl-item:nth-child(3) .tl-label{transition-delay:480ms;}
+.history.active .tl-item:nth-child(4) .tl-year,.history.active .tl-item:nth-child(4) .tl-label{transition-delay:610ms;}
+.history.active .tl-item:nth-child(5) .tl-year,.history.active .tl-item:nth-child(5) .tl-label{transition-delay:740ms;}
+.history.active .tl-item:nth-child(6) .tl-year,.history.active .tl-item:nth-child(6) .tl-label{transition-delay:870ms;}
+.history.active .tl-item:nth-child(7) .tl-year,.history.active .tl-item:nth-child(7) .tl-label{transition-delay:1000ms;}
+
+/* ============================================================
+   SLIDE 6 — CLOSING (3대 슬로건)
+   ============================================================ */
+.closing{
+  padding:96px;
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  gap:52px;
+  background:
+    radial-gradient(ellipse 900px 520px at 50% 118%,rgba(94,106,210,0.16),transparent 70%),
+    var(--canvas);
+}
+.slide.closing > .slogan{
+  font-family:var(--kr);
+  font-size:104px;font-weight:510;
+  letter-spacing:-5px;line-height:1;
+  color:var(--text-1);
+  opacity:0;transform:scale(0.94) translateY(20px);
+  transition:opacity 780ms var(--child-ease),transform 780ms var(--child-ease);
+}
+.slide.closing.active > .slogan{opacity:1;transform:scale(1) translateY(0);}
+.slide.closing.active > .slogan:nth-child(1){transition-delay:200ms;}
+.slide.closing.active > .slogan:nth-child(2){transition-delay:430ms;}
+.slide.closing.active > .slogan:nth-child(3){transition-delay:660ms;}
+.slogan .dim{color:var(--text-3);}
+.slide.closing > .closing-mark{
+  margin-top:56px;
+  text-align:center;
+  font-size:44px;font-weight:590;letter-spacing:2px;
+  color:var(--violet-hi);
+  text-shadow:0 0 56px rgba(113,112,255,0.6);
+  opacity:0;transform:translateY(16px);
+  transition:opacity 640ms var(--child-ease) 940ms,transform 640ms var(--child-ease) 940ms;
+}
+.slide.closing.active > .closing-mark{opacity:1;transform:translateY(0);}
+.closing-mark .sub{
+  display:block;
+  font-family:var(--mono);
+  font-size:18px;font-weight:510;letter-spacing:3px;
+  color:var(--text-3);text-shadow:none;
+  margin-top:16px;text-align:center;
+}
+
+/* ============================================================
+   Reduced motion
+   ============================================================ */
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{
+    transition-duration:1ms !important;
+    transition-delay:0ms !important;
+    animation-duration:1ms !important;
+  }
+}
+</style>
+</head>
+<body>
+
+<div class="deck">
+  <div class="stage">
+
+    <!-- ===== 1. COVER ===== -->
+    <section class="slide cover active">
+      <svg class="bg" viewBox="0 0 1920 1080" aria-hidden="true">
+        <polyline class="gridline" pathLength="1" points="1020,210 1390,210 1490,320 1920,320"/>
+        <polyline class="gridline" pathLength="1" points="920,450 1250,450 1360,560 1920,560"/>
+        <polyline class="gridline" pathLength="1" points="1080,740 1440,740 1540,640 1920,640"/>
+        <polyline class="gridline" pathLength="1" points="980,910 1310,910 1420,810 1920,810"/>
+        <circle class="gridnode" cx="1390" cy="210" r="6"/>
+        <circle class="gridnode" cx="1250" cy="450" r="6"/>
+        <circle class="gridnode" cx="1440" cy="740" r="6"/>
+        <circle class="gridnode" cx="1310" cy="910" r="6"/>
+        <circle class="gridnode" cx="1490" cy="320" r="6"/>
+        <circle class="gridnode" cx="1360" cy="560" r="6"/>
+        <circle class="gridnode" cx="1540" cy="640" r="6"/>
+        <circle class="gridnode" cx="1420" cy="810" r="6"/>
+      </svg>
+      <div class="eyebrow cover-label"><span class="tick">●</span>&nbsp; KOREA ELECTRIC POWER RESEARCH INSTITUTE</div>
+      <div class="wordmark self" aria-label="KEPRI">
+        <span class="lt">K</span><span class="lt">E</span><span class="lt">P</span><span class="lt">R</span><span class="lt">I</span>
+      </div>
+      <h1 class="cover-title">전력연구원</h1>
+      <p class="cover-tagline">AI 대전환을 위한 K-전력기술</p>
+      <div class="cover-meta">발표자 ○○○<span class="sep">|</span>전력연구원<span class="sep">|</span>2026. 07</div>
+    </section>
+
+    <!-- ===== 2. METRICS ===== -->
+    <section class="slide metric">
+      <header>
+        <div class="eyebrow"><span class="tick">01</span>&nbsp; SCALE — 인력 · 과제비</div>
+        <h2 class="h1">숫자로 보는 전력연구원</h2>
+      </header>
+      <div class="metric-col">
+        <div class="big-metric" data-count-to="657" data-count-duration="1400" data-count-delay="420">
+          <div class="count-value">0</div>
+          <div class="m-label">총 인원 · TOTAL HEADCOUNT</div>
+        </div>
+        <div class="sub-row">
+          <div class="sub-metric" data-count-to="531" data-count-duration="1300" data-count-delay="560">
+            <div class="count-value">0</div>
+            <div class="m-label">연구 인력</div>
+          </div>
+          <div class="sub-metric" data-count-to="126" data-count-duration="1300" data-count-delay="700">
+            <div class="count-value">0</div>
+            <div class="m-label">지원 인력</div>
+          </div>
+        </div>
+      </div>
+      <div class="chart">
+        <div class="chart-legend">
+          <div class="li"><span class="sw total"></span>총과제비</div>
+          <div class="li"><span class="sw cur"></span>당해년도 과제비</div>
+        </div>
+        <div class="chart-plot">
+          <div class="ygroup">
+            <div class="bars">
+              <div class="barwrap"><span class="bval">11,008</span><div class="bar total" style="height:480px"></div></div>
+              <div class="barwrap"><span class="bval">1,704</span><div class="bar cur" style="height:75px"></div></div>
+            </div>
+            <div class="ylab">2022</div><div class="ycnt">291건</div>
+          </div>
+          <div class="ygroup">
+            <div class="bars">
+              <div class="barwrap"><span class="bval">9,447</span><div class="bar total" style="height:412px"></div></div>
+              <div class="barwrap"><span class="bval">2,157</span><div class="bar cur" style="height:94px"></div></div>
+            </div>
+            <div class="ylab">2023</div><div class="ycnt">304건</div>
+          </div>
+          <div class="ygroup">
+            <div class="bars">
+              <div class="barwrap"><span class="bval">8,339</span><div class="bar total" style="height:364px"></div></div>
+              <div class="barwrap"><span class="bval">2,014</span><div class="bar cur" style="height:88px"></div></div>
+            </div>
+            <div class="ylab">2024</div><div class="ycnt">255건</div>
+          </div>
+          <div class="ygroup">
+            <div class="bars">
+              <div class="barwrap"><span class="bval">6,983</span><div class="bar total" style="height:305px"></div></div>
+              <div class="barwrap"><span class="bval">1,601</span><div class="bar cur" style="height:70px"></div></div>
+            </div>
+            <div class="ylab">2025</div><div class="ycnt">173건</div>
+          </div>
+        </div>
+        <div class="chart-note">단위: 억원 · 연도별 과제수 병기</div>
+      </div>
+    </section>
+
+    <!-- ===== 3. ORG ===== -->
+    <section class="slide org">
+      <header>
+        <div class="eyebrow"><span class="tick">02</span>&nbsp; ORGANIZATION</div>
+        <h2 class="h1">1실 8소 2센터</h2>
+      </header>
+      <div class="org-wrap self">
+        <svg class="org-lines" viewBox="0 0 1920 1080" aria-hidden="true">
+          <line pathLength="1" x1="960" y1="600" x2="960"  y2="286"/>
+          <line pathLength="1" x1="960" y1="600" x2="1311" y2="330"/>
+          <line pathLength="1" x1="960" y1="600" x2="1551" y2="466"/>
+          <line pathLength="1" x1="960" y1="600" x2="1603" y2="647"/>
+          <line pathLength="1" x1="960" y1="600" x2="1451" y2="816"/>
+          <line pathLength="1" x1="960" y1="600" x2="1143" y2="917"/>
+          <line pathLength="1" x1="960" y1="600" x2="777"  y2="917"/>
+          <line pathLength="1" x1="960" y1="600" x2="469"  y2="816"/>
+          <line pathLength="1" x1="960" y1="600" x2="317"  y2="647"/>
+          <line pathLength="1" x1="960" y1="600" x2="369"  y2="466"/>
+          <line pathLength="1" x1="960" y1="600" x2="609"  y2="330"/>
+        </svg>
+        <div class="org-center">KEPRI</div>
+        <div class="org-card" style="left:960px;top:286px">전력계통연구소</div>
+        <div class="org-card" style="left:1311px;top:330px">차세대배전연구소</div>
+        <div class="org-card" style="left:1551px;top:466px">디지털솔루션연구소</div>
+        <div class="org-card" style="left:1603px;top:647px">에너지환경연구소</div>
+        <div class="org-card" style="left:1451px;top:816px">융복합연구소</div>
+        <div class="org-card" style="left:1143px;top:917px">안전연구소</div>
+        <div class="org-card" style="left:777px;top:917px">신사업기술연구소</div>
+        <div class="org-card" style="left:469px;top:816px">AI연구소</div>
+        <div class="org-card center-c" style="left:317px;top:647px">연구전력센터</div>
+        <div class="org-card center-c" style="left:369px;top:466px">기초전력연구센터</div>
+        <div class="org-card office" style="left:609px;top:330px">기획관리실</div>
+      </div>
+    </section>
+
+    <!-- ===== 4. DOMAINS ===== -->
+    <section class="slide domains">
+      <header>
+        <div class="eyebrow"><span class="tick">03</span>&nbsp; RESEARCH DOMAINS</div>
+        <h2 class="h1">4대 연구방향</h2>
+      </header>
+      <div class="domain-grid self">
+        <div class="dcard">
+          <svg viewBox="0 0 48 48"><circle cx="10" cy="24" r="4"/><circle cx="38" cy="10" r="4"/><circle cx="38" cy="38" r="4"/><path d="M14 24h10M24 24 34 12M24 24 34 36"/></svg>
+          <h3>계통효율 향상</h3>
+          <p>효율적이고 안정적인 전력계통 운영기반 구축</p>
+        </div>
+        <div class="dcard">
+          <svg viewBox="0 0 48 48"><path d="M38 10C22 10 10 20 10 38c18 0 28-12 28-28Z"/><path d="M10 38C18 30 26 24 34 20"/></svg>
+          <h3>탄소중립 선도</h3>
+          <p>탄소중립 실현을 위한 친환경 전력기술 고도화</p>
+        </div>
+        <div class="dcard">
+          <svg viewBox="0 0 48 48"><rect x="12" y="12" width="24" height="24" rx="4"/><path d="M20 12V5M28 12V5M20 43v-7M28 43v-7M12 20H5M12 28H5M43 20h-7M43 28h-7"/></svg>
+          <h3>전력산업 디지털화</h3>
+          <p>AI 디지털 기술 기반 전력산업 혁신 가속</p>
+        </div>
+        <div class="dcard">
+          <svg viewBox="0 0 48 48"><path d="M8 40 24 24M24 24V10M24 24h14M24 10l-6 6M24 10l6 6M38 24l-6-6M38 24l-6 6"/></svg>
+          <h3>신사업 확대</h3>
+          <p>차세대 전력기술 기반 에너지 신사업 창출·확산</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== 5. HISTORY ===== -->
+    <section class="slide history">
+      <header>
+        <div class="eyebrow"><span class="tick">04</span>&nbsp; HISTORY — 1961 → 현재</div>
+        <h2 class="h1">60년, K-전력기술의 축적</h2>
+      </header>
+      <div class="tl self">
+        <div class="tl-axis"></div>
+        <div class="tl-item up" style="left:180px">
+          <div class="tl-dot"></div><div class="tl-year">1961</div><div class="tl-label">전기시험소로 출범</div>
+        </div>
+        <div class="tl-item down" style="left:492px">
+          <div class="tl-dot"></div><div class="tl-year">1976</div><div class="tl-label">기술연구소로 개칭</div>
+        </div>
+        <div class="tl-item up" style="left:804px">
+          <div class="tl-dot"></div><div class="tl-year">1995</div><div class="tl-label">전력연구원으로 개칭</div>
+        </div>
+        <div class="tl-item down" style="left:1116px">
+          <div class="tl-dot"></div><div class="tl-year">2004</div><div class="tl-label">765kV 송전선로 국산화</div>
+        </div>
+        <div class="tl-item up" style="left:1428px">
+          <div class="tl-dot"></div><div class="tl-year">2013</div><div class="tl-label">대용량 ESS 계통병입</div>
+        </div>
+        <div class="tl-item down" style="left:1740px">
+          <div class="tl-dot"></div><div class="tl-year">2021</div><div class="tl-label">개원 60주년</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== 6. CLOSING ===== -->
+    <section class="slide closing">
+      <div class="slogan">차세대 <span class="dim">전력망 구축</span></div>
+      <div class="slogan">에너지 <span class="dim">고속도로 건설</span></div>
+      <div class="slogan">탄소중립 <span class="dim">실현</span></div>
+      <div class="closing-mark">KEPRI<span class="sub">KOREA ELECTRIC POWER RESEARCH INSTITUTE</span></div>
+    </section>
+
+  </div>
+</div>
+
+<div class="hud"><span class="counter">1 / 6</span></div>
+
+<script>
+/* ============================================================
+   STAGE FIT — 🔒 F11 견고화 (base-rule §4)
+   ============================================================ */
+function fit(){
+  const s = Math.min(innerWidth / 1920, innerHeight / 1080);
+  document.querySelector('.stage').style.transform = `scale(${s})`;
+}
+let _fitRAF;
+function refit(){
+  cancelAnimationFrame(_fitRAF);
+  _fitRAF = requestAnimationFrame(() => requestAnimationFrame(fit)); /* ① 레이아웃 확정 후 측정 */
+  setTimeout(fit, 120);   /* ② F11 전환 타이밍 보정 */
+  setTimeout(fit, 400);
+}
+addEventListener('resize', refit);
+addEventListener('fullscreenchange', refit);   /* ③ JS Fullscreen API 경로 */
+addEventListener('orientationchange', refit);
+if (window.visualViewport) visualViewport.addEventListener('resize', refit);
+fit();
+
+/* ============================================================
+   NAVIGATION + 재진입 재생 (base-rule §5·§6)
+   ============================================================ */
+const slides  = document.querySelectorAll('.slide');
+const counter = document.querySelector('.hud .counter');
+let i = 0;
+
+function go(n){
+  i = Math.max(0, Math.min(slides.length - 1, n));
+  slides.forEach((s, idx) => s.classList.toggle('active', idx === i));
+  counter.textContent = `${i + 1} / ${slides.length}`;
+  triggerCounters(slides[i]);   /* JS 효과: 매 진입마다 reset + retrigger */
+}
+
+/* 카운트업 — ①reset ②이전 timer 취소 ③재시작 */
+function triggerCounters(slide){
+  slide.querySelectorAll('[data-count-to]').forEach(host => {
+    const target   = parseFloat(host.dataset.countTo);
+    const duration = parseInt(host.dataset.countDuration) || 1400;
+    const delay    = parseInt(host.dataset.countDelay)    || 380;
+    const valueEl  = host.querySelector('.count-value') || host;
+    valueEl.textContent = '0';                       /* ① reset */
+    clearTimeout(host._countTO);                     /* ② 이전 timer 취소 */
+    host._countTO = setTimeout(() => {
+      animateCount(valueEl, target, duration);       /* ③ 재시작 */
+    }, delay);
+  });
+}
+function animateCount(el, target, duration){
+  const start = performance.now();
+  const ease = t => 1 - Math.pow(1 - t, 4);          /* easeOutQuart */
+  function tick(now){
+    const t = Math.min(1, (now - start) / duration);
+    el.textContent = Math.round(target * ease(t)).toLocaleString('en');
+    if (t < 1) el._countRAF = requestAnimationFrame(tick);
+  }
+  if (el._countRAF) cancelAnimationFrame(el._countRAF);  /* 이전 RAF 취소 */
+  el._countRAF = requestAnimationFrame(tick);
+}
+
+/* 레이저 포인터 (L 토글, Esc 끄기) */
+const laser = document.createElement('div');
+laser.className = 'laser';
+document.body.appendChild(laser);
+let laserOn = false;
+function toggleLaser(state){
+  laserOn = (state === undefined) ? !laserOn : state;
+  laser.classList.toggle('active', laserOn);
+  document.body.classList.toggle('laser-mode', laserOn);
+}
+addEventListener('mousemove', (e) => {
+  if (!laserOn) return;
+  laser.style.left = e.clientX + 'px';
+  laser.style.top  = e.clientY + 'px';
+});
+
+addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); go(i + 1); }
+  if (e.key === 'ArrowLeft'  || e.key === 'PageUp')                    { e.preventDefault(); go(i - 1); }
+  if (e.key === 'Home') go(0);
+  if (e.key === 'End')  go(slides.length - 1);
+  if (e.key === 'l' || e.key === 'L') toggleLaser();
+  if (e.key === 'Escape' && laserOn)  toggleLaser(false);
+});
+
+go(0);
+</script>
+</body>
+</html>

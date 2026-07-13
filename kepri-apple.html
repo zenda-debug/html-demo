@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>전력연구원 KEPRI — AI 대전환을 위한 K-전력기술</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+/* ============================================================
+   KEPRI × Apple Dark — Cinematic deck
+   ============================================================ */
+:root{
+  --canvas:#000000;
+  --surface:#1D1D1F;
+  --surface-el:#2A2A2D;
+  --text:#F5F5F7;
+  --text-2:rgba(245,245,247,0.86);
+  --text-3:rgba(245,245,247,0.56);
+  --divider:rgba(255,255,255,0.1);
+  --accent:#2997FF;
+  --accent-deep:#0071E3;
+  --font:'SF Pro Display','SF Pro Text',-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Pretendard Variable',system-ui,sans-serif;
+  --slide-transition:500ms;
+  --slide-ease:cubic-bezier(0.42,0,0.58,1);   /* Apple ease-in-out — deliberate dissolve */
+  --child-ease:cubic-bezier(0.16,1,0.3,1);    /* easeOutExpo — 도착감 */
+  --shadow:rgba(0,0,0,0.4) 3px 5px 30px 0px;  /* 단일 소프트 섀도우 (유일하게 허용) */
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--canvas)}
+body{
+  font-family:var(--font);
+  font-optical-sizing:auto;
+  color:var(--text);
+  letter-spacing:-0.5px;
+  -webkit-font-smoothing:antialiased;
+}
+
+/* ---------- Stage (viewport scaling) ---------- */
+.deck{
+  position:fixed;inset:0;
+  display:flex;align-items:center;justify-content:center;
+  background:var(--canvas);
+}
+.stage{
+  width:1920px;height:1080px;
+  position:relative;
+  transform-origin:center;
+}
+
+/* ---------- 🔒 Base slide (LOCKED) ---------- */
+.slide{
+  position:absolute;inset:0;
+  opacity:0;
+  transition:opacity var(--slide-transition) var(--slide-ease);
+  pointer-events:none;
+  overflow:hidden;
+  background:var(--canvas);
+}
+.slide.active{opacity:1;pointer-events:auto}
+
+/* ---------- Child stagger baseline (translateY + fade + 미세 scale) ---------- */
+.slide > *:not(.bg-layer):not(.pin){
+  opacity:0;
+  transform:translateY(44px) scale(0.985);
+  transition:opacity 720ms var(--child-ease),transform 720ms var(--child-ease);
+}
+.slide.active > *:not(.bg-layer):not(.pin){opacity:1;transform:translateY(0) scale(1)}
+.slide.active > *:nth-child(1){transition-delay:130ms}
+.slide.active > *:nth-child(2){transition-delay:290ms}
+.slide.active > *:nth-child(3){transition-delay:450ms}
+.slide.active > *:nth-child(4){transition-delay:610ms}
+.slide.active > *:nth-child(5){transition-delay:770ms}
+.bg-layer{
+  position:absolute;inset:0;
+  opacity:0;transition:opacity 1100ms var(--slide-ease) 150ms;
+}
+.slide.active .bg-layer{opacity:1}
+
+/* ---------- HUD (🔒 우측 상단 고정) ---------- */
+.hud{
+  position:fixed;
+  top:24px;right:32px;
+  z-index:100;
+}
+.hud .counter{
+  display:inline-block;
+  font-size:15px;font-weight:600;letter-spacing:0.4px;
+  color:var(--text-3);
+  background:rgba(29,29,31,0.72);
+  -webkit-backdrop-filter:saturate(180%) blur(20px);
+  backdrop-filter:saturate(180%) blur(20px);
+  border-radius:980px;
+  padding:8px 18px;
+  font-variant-numeric:tabular-nums;
+}
+
+/* ---------- 레이저 포인터 (공통, 색 변경 금지) ---------- */
+.laser{
+  position:fixed;
+  width:22px;height:22px;
+  border-radius:50%;
+  background:radial-gradient(circle,#ff2d2d 0%,#ff2d2d 30%,rgba(255,45,45,0.55) 55%,rgba(255,45,45,0) 80%);
+  box-shadow:0 0 28px 8px rgba(255,45,45,0.45);
+  pointer-events:none;
+  transform:translate(-50%,-50%);
+  z-index:9999;
+  display:none;
+}
+.laser.active{display:block}
+body.laser-mode,body.laser-mode *{cursor:none !important}
+
+/* ---------- 공통 타이포 ---------- */
+.eyebrow{
+  font-size:22px;font-weight:600;line-height:1.4;
+  letter-spacing:2.5px;text-transform:uppercase;
+  color:var(--accent);
+}
+.h2{
+  font-size:80px;font-weight:600;line-height:1.07;letter-spacing:-0.4px;
+  color:var(--text);
+  margin-top:16px;
+}
+.slide-head{padding:0}
+
+/* ============================================================
+   S1 · Cover — 검정 시네마틱 + KEPRI 레터 스태거 + 전력망 draw
+   ============================================================ */
+.cover{
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  text-align:center;
+  gap:0;
+}
+.cover::before{
+  content:'';position:absolute;inset:0;
+  background:radial-gradient(ellipse 60% 46% at 50% 38%,rgba(41,151,255,0.10),transparent 70%);
+}
+.cover-kicker{
+  font-size:44px;font-weight:600;letter-spacing:10px;
+  color:var(--text-2);
+  padding-left:10px; /* 자간 보정 */
+}
+.wordmark{
+  font-size:250px;font-weight:600;line-height:1.02;letter-spacing:-2px;
+  margin:8px 0 24px;
+  color:var(--text);
+}
+.wordmark span{
+  display:inline-block;
+  opacity:0;
+  transform:translateY(80px);
+  filter:blur(10px);
+  transition:opacity 760ms var(--child-ease),transform 760ms var(--child-ease),filter 760ms var(--child-ease);
+}
+.cover.active .wordmark span{opacity:1;transform:translateY(0);filter:blur(0)}
+.cover.active .wordmark span:nth-child(1){transition-delay:340ms}
+.cover.active .wordmark span:nth-child(2){transition-delay:430ms}
+.cover.active .wordmark span:nth-child(3){transition-delay:520ms}
+.cover.active .wordmark span:nth-child(4){transition-delay:610ms}
+.cover.active .wordmark span:nth-child(5){transition-delay:700ms}
+.tagline{
+  font-size:40px;font-weight:400;line-height:1.45;letter-spacing:-0.5px;
+  color:var(--text-2);
+}
+.tagline strong{font-weight:600;color:var(--text)}
+.byline{
+  position:absolute;bottom:88px;left:0;right:0;
+  font-size:24px;font-weight:400;letter-spacing:-0.3px;
+  color:var(--text-3);
+}
+.byline i{font-style:normal;padding:0 14px;opacity:0.5}
+/* 전력망 그리드 SVG draw */
+.grid-svg .draw{
+  stroke-dasharray:1;stroke-dashoffset:1;
+  transition:stroke-dashoffset 1300ms var(--slide-ease);
+}
+.cover.active .grid-svg .draw{stroke-dashoffset:0}
+.cover.active .grid-svg .d1{transition-delay:250ms}
+.cover.active .grid-svg .d2{transition-delay:420ms}
+.cover.active .grid-svg .d3{transition-delay:590ms}
+.grid-svg .node{
+  opacity:0;transition:opacity 600ms var(--slide-ease);
+}
+.cover.active .grid-svg .node{opacity:1;transition-delay:1150ms}
+
+/* ============================================================
+   S2 · Metric — 카운트업 3 + 과제비 막대 차트 (#1D1D1F 교차)
+   ============================================================ */
+.metric{
+  background:var(--surface);
+  display:grid;
+  grid-template-columns:520px 1fr;
+  grid-template-rows:auto 1fr;
+  column-gap:96px;row-gap:56px;
+  padding:110px 120px 120px;
+}
+.metric .slide-head{grid-column:1 / -1}
+.stats{display:flex;flex-direction:column;justify-content:center;gap:0}
+.stats-cap{
+  font-size:22px;font-weight:600;letter-spacing:1.5px;
+  color:var(--text-3);text-transform:uppercase;
+  padding-bottom:22px;border-bottom:1px solid var(--divider);
+}
+.stat{padding:34px 0;border-bottom:1px solid var(--divider)}
+.stat:last-child{border-bottom:none}
+.stat .num{
+  font-size:118px;font-weight:600;line-height:0.95;letter-spacing:-1.5px;
+  font-variant-numeric:tabular-nums;
+  color:var(--text);
+}
+.stat.hero .num{color:var(--accent)}
+.stat .lab{
+  font-size:28px;font-weight:400;letter-spacing:-0.5px;
+  color:var(--text-2);margin-top:14px;
+}
+/* 차트 */
+.chart{display:flex;flex-direction:column;min-height:0}
+.chart-top{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:12px}
+.chart-title{font-size:28px;font-weight:600;letter-spacing:-0.5px;color:var(--text)}
+.legend{display:flex;gap:28px}
+.legend span{
+  display:inline-flex;align-items:center;gap:10px;
+  font-size:22px;color:var(--text-3);letter-spacing:-0.3px;
+}
+.legend i{width:14px;height:14px;border-radius:4px;display:inline-block}
+.legend .sw-a{background:var(--accent)}
+.legend .sw-b{background:rgba(245,245,247,0.30)}
+.bars{
+  flex:1;
+  display:flex;align-items:flex-end;justify-content:space-around;
+  border-bottom:1px solid var(--divider);
+  padding:0 12px;
+}
+.grp{display:flex;flex-direction:column;align-items:center}
+.duo{display:flex;align-items:flex-end;gap:10px}
+.bcol{display:flex;flex-direction:column;align-items:center;gap:12px}
+.bar{
+  width:58px;border-radius:8px 8px 0 0;
+  transform:scaleY(0);transform-origin:bottom;
+  transition:transform 820ms var(--child-ease);
+}
+.bar-a{background:linear-gradient(180deg,var(--accent),var(--accent-deep))}
+.bar-b{background:rgba(245,245,247,0.30)}
+.val{
+  font-size:22px;font-weight:600;letter-spacing:-0.3px;
+  color:var(--text-2);font-variant-numeric:tabular-nums;
+  opacity:0;transform:translateY(10px);
+  transition:opacity 560ms var(--child-ease),transform 560ms var(--child-ease);
+}
+.val-b{color:var(--text-3);font-weight:400}
+.metric.active .bar{transform:scaleY(1)}
+.metric.active .val{opacity:1;transform:translateY(0)}
+.metric.active .g1 .bar-a{transition-delay:430ms} .metric.active .g1 .bar-b{transition-delay:510ms} .metric.active .g1 .val{transition-delay:830ms}
+.metric.active .g2 .bar-a{transition-delay:570ms} .metric.active .g2 .bar-b{transition-delay:650ms} .metric.active .g2 .val{transition-delay:970ms}
+.metric.active .g3 .bar-a{transition-delay:710ms} .metric.active .g3 .bar-b{transition-delay:790ms} .metric.active .g3 .val{transition-delay:1110ms}
+.metric.active .g4 .bar-a{transition-delay:850ms} .metric.active .g4 .bar-b{transition-delay:930ms} .metric.active .g4 .val{transition-delay:1250ms}
+.xlab{margin-top:20px;text-align:center}
+.xlab .yr{font-size:28px;font-weight:600;color:var(--text);letter-spacing:-0.5px}
+.xlab .cnt{font-size:22px;color:var(--text-3);margin-top:6px;letter-spacing:-0.3px}
+
+/* ============================================================
+   S3 · Org — 중앙 KEPRI 방사형 1실 8소 2센터 (검정)
+   ============================================================ */
+.org-head{
+  position:absolute;top:84px;left:0;right:0;
+  text-align:center;
+}
+.org-head .h2{font-size:72px;margin-top:12px}
+.org-canvas{position:absolute;inset:0}
+.org-lines{position:absolute;inset:0;width:100%;height:100%}
+.org-lines line{
+  stroke:rgba(255,255,255,0.22);stroke-width:1.5;
+  stroke-dasharray:1;stroke-dashoffset:1;
+  transition:stroke-dashoffset 480ms var(--slide-ease);
+}
+.org.active .org-lines line{stroke-dashoffset:0}
+.knode{
+  position:absolute;left:960px;top:610px;
+  transform:translate(-50%,-50%) scale(0.8);
+  opacity:0;
+  background:var(--accent-deep);
+  color:#fff;
+  border-radius:980px;
+  padding:24px 52px;
+  font-size:42px;font-weight:600;letter-spacing:1px;
+  box-shadow:var(--shadow);
+  transition:opacity 600ms var(--child-ease),transform 600ms var(--child-ease);
+  transition-delay:150ms;
+  z-index:2;
+}
+.org.active .knode{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.onode{
+  position:absolute;
+  transform:translate(-50%,-50%) scale(0.85);
+  opacity:0;
+  background:var(--surface);
+  border-radius:8px;
+  padding:20px 30px;
+  font-size:28px;font-weight:600;letter-spacing:-0.5px;
+  color:var(--text-2);
+  white-space:nowrap;
+  transition:opacity 540ms var(--child-ease),transform 540ms var(--child-ease);
+  z-index:1;
+}
+.org.active .onode{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.onode.head-office{color:var(--text);background:var(--surface-el)}
+/* 순차 draw + pop-in */
+.org.active .org-lines line:nth-of-type(1){transition-delay:350ms}
+.org.active .org-lines line:nth-of-type(2){transition-delay:395ms}
+.org.active .org-lines line:nth-of-type(3){transition-delay:440ms}
+.org.active .org-lines line:nth-of-type(4){transition-delay:485ms}
+.org.active .org-lines line:nth-of-type(5){transition-delay:530ms}
+.org.active .org-lines line:nth-of-type(6){transition-delay:575ms}
+.org.active .org-lines line:nth-of-type(7){transition-delay:620ms}
+.org.active .org-lines line:nth-of-type(8){transition-delay:665ms}
+.org.active .org-lines line:nth-of-type(9){transition-delay:710ms}
+.org.active .org-lines line:nth-of-type(10){transition-delay:755ms}
+.org.active .org-lines line:nth-of-type(11){transition-delay:800ms}
+.org.active .onode:nth-of-type(1){transition-delay:480ms}
+.org.active .onode:nth-of-type(2){transition-delay:535ms}
+.org.active .onode:nth-of-type(3){transition-delay:590ms}
+.org.active .onode:nth-of-type(4){transition-delay:645ms}
+.org.active .onode:nth-of-type(5){transition-delay:700ms}
+.org.active .onode:nth-of-type(6){transition-delay:755ms}
+.org.active .onode:nth-of-type(7){transition-delay:810ms}
+.org.active .onode:nth-of-type(8){transition-delay:865ms}
+.org.active .onode:nth-of-type(9){transition-delay:920ms}
+.org.active .onode:nth-of-type(10){transition-delay:975ms}
+.org.active .onode:nth-of-type(11){transition-delay:1030ms}
+
+/* ============================================================
+   S4 · Fields — 2×2 연구분야 카드, 대각선 stagger (#1D1D1F)
+   ============================================================ */
+.fields{
+  background:var(--surface);
+  display:grid;
+  grid-template-rows:auto 1fr;
+  row-gap:56px;
+  padding:110px 120px 120px;
+}
+.grid4{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  grid-template-rows:1fr 1fr;
+  gap:28px;
+}
+.card{
+  background:var(--surface-el);
+  border-radius:8px;
+  padding:52px 56px;
+  display:flex;flex-direction:column;justify-content:center;gap:18px;
+  opacity:0;transform:translateY(42px) scale(0.97);
+  transition:opacity 680ms var(--child-ease),transform 680ms var(--child-ease);
+}
+.fields.active .card{opacity:1;transform:translateY(0) scale(1)}
+.fields.active .card:nth-child(1){transition-delay:260ms}
+.fields.active .card:nth-child(2){transition-delay:430ms}
+.fields.active .card:nth-child(3){transition-delay:560ms}
+.fields.active .card:nth-child(4){transition-delay:730ms}
+.card svg{width:48px;height:48px;stroke:var(--accent);stroke-width:2.6;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.card .rule{
+  width:0;height:2px;background:var(--accent);
+  transition:width 620ms var(--child-ease);
+}
+.fields.active .card .rule{width:56px}
+.fields.active .card:nth-child(1) .rule{transition-delay:700ms}
+.fields.active .card:nth-child(2) .rule{transition-delay:870ms}
+.fields.active .card:nth-child(3) .rule{transition-delay:1000ms}
+.fields.active .card:nth-child(4) .rule{transition-delay:1170ms}
+.card h3{font-size:42px;font-weight:600;letter-spacing:-0.4px;line-height:1.1;color:var(--text)}
+.card p{font-size:28px;font-weight:400;letter-spacing:-0.5px;line-height:1.47;color:var(--text-2)}
+
+/* ============================================================
+   S5 · Timeline — 1961 → 2021 가로 타임라인 (검정)
+   ============================================================ */
+.history{
+  display:grid;
+  grid-template-rows:auto 1fr;
+  row-gap:24px;
+  padding:110px 120px 100px;
+}
+.timeline{position:relative}
+.axis{
+  position:absolute;top:50%;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,rgba(41,151,255,0.7),rgba(255,255,255,0.25));
+  transform:scaleX(0);transform-origin:left;
+  transition:transform 950ms var(--slide-ease);
+}
+.history.active .axis{transform:scaleX(1);transition-delay:220ms}
+.tl{
+  position:absolute;top:0;bottom:0;
+  width:300px;margin-left:-150px;
+  text-align:center;
+}
+.tl .dot{
+  position:absolute;top:50%;left:50%;
+  width:18px;height:18px;margin:-9px 0 0 -9px;
+  border-radius:50%;
+  background:var(--accent);
+  transform:scale(0);
+  transition:transform 480ms var(--child-ease);
+}
+.tl .lbl{
+  position:absolute;left:0;right:0;
+  opacity:0;transform:translateY(18px);
+  transition:opacity 520ms var(--child-ease),transform 520ms var(--child-ease);
+}
+.tl.up .lbl{bottom:calc(50% + 44px)}
+.tl.dn .lbl{top:calc(50% + 44px)}
+.tl .yr{
+  font-size:52px;font-weight:600;letter-spacing:-0.6px;line-height:1;
+  color:var(--text);font-variant-numeric:tabular-nums;
+}
+.tl .ev{
+  font-size:28px;font-weight:400;letter-spacing:-0.5px;line-height:1.4;
+  color:var(--text-2);margin-top:10px;
+}
+.tl.dn .lbl{display:flex;flex-direction:column}
+.history.active .tl .dot{transform:scale(1)}
+.history.active .tl .lbl{opacity:1;transform:translateY(0)}
+.history.active .tl:nth-child(2) .dot{transition-delay:350ms}
+.history.active .tl:nth-child(3) .dot{transition-delay:460ms}
+.history.active .tl:nth-child(4) .dot{transition-delay:570ms}
+.history.active .tl:nth-child(5) .dot{transition-delay:680ms}
+.history.active .tl:nth-child(6) .dot{transition-delay:790ms}
+.history.active .tl:nth-child(7) .dot{transition-delay:900ms}
+.history.active .tl:nth-child(2) .lbl{transition-delay:450ms}
+.history.active .tl:nth-child(3) .lbl{transition-delay:560ms}
+.history.active .tl:nth-child(4) .lbl{transition-delay:670ms}
+.history.active .tl:nth-child(5) .lbl{transition-delay:780ms}
+.history.active .tl:nth-child(6) .lbl{transition-delay:890ms}
+.history.active .tl:nth-child(7) .lbl{transition-delay:1000ms}
+
+/* ============================================================
+   S6 · Closing — 3대 슬로건 대형 타이포 (검정, 여운)
+   ============================================================ */
+.closing{
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  text-align:center;
+  gap:44px;
+}
+.closing::before{
+  content:'';position:absolute;inset:0;
+  background:radial-gradient(ellipse 55% 45% at 50% 50%,rgba(41,151,255,0.07),transparent 70%);
+}
+.slide.closing > *:not(.bg-layer):not(.pin){
+  transform:translateY(20px) scale(0.94);
+  transition:opacity 640ms var(--child-ease),transform 640ms var(--child-ease);
+}
+.slide.closing.active > *:not(.bg-layer):not(.pin){transform:translateY(0) scale(1)}
+.closing .slogan{
+  font-size:104px;font-weight:600;line-height:1.08;letter-spacing:-0.8px;
+  color:var(--text);
+}
+.closing.active > .slogan:nth-child(1){transition-delay:150ms}
+.closing.active > .slogan:nth-child(2){transition-delay:470ms}
+.closing.active > .slogan:nth-child(3){transition-delay:790ms}
+.klogo{
+  margin-top:52px;
+  font-size:32px;font-weight:600;letter-spacing:12px;
+  color:var(--accent);
+  padding-left:12px; /* 자간 보정 */
+}
+.closing.active > .klogo{transition-delay:1080ms;transition-duration:900ms}
+
+/* ---------- Reduced motion ---------- */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{
+    transition-duration:1ms !important;
+    transition-delay:0ms !important;
+    animation:none !important;
+  }
+}
+</style>
+</head>
+<body>
+
+<div class="deck">
+  <div class="stage">
+
+    <!-- S1 · Cover -->
+    <section class="slide cover">
+      <svg class="bg-layer grid-svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <!-- 수직 그리드 -->
+        <g stroke="rgba(255,255,255,0.06)" stroke-width="1">
+          <line x1="240" y1="760" x2="240" y2="1080"/><line x1="480" y1="760" x2="480" y2="1080"/>
+          <line x1="720" y1="760" x2="720" y2="1080"/><line x1="960" y1="760" x2="960" y2="1080"/>
+          <line x1="1200" y1="760" x2="1200" y2="1080"/><line x1="1440" y1="760" x2="1440" y2="1080"/>
+          <line x1="1680" y1="760" x2="1680" y2="1080"/>
+        </g>
+        <!-- 수평선 draw -->
+        <g stroke="rgba(255,255,255,0.10)" stroke-width="1">
+          <path class="draw d1" pathLength="1" d="M0,800 H1920"/>
+          <path class="draw d2" pathLength="1" d="M0,930 H1920"/>
+          <path class="draw d3" pathLength="1" d="M0,1040 H1920"/>
+        </g>
+        <!-- 송전 라인 draw -->
+        <path class="draw d2" pathLength="1" d="M0,900 L320,845 L720,885 L1150,825 L1560,865 L1920,835"
+              stroke="rgba(41,151,255,0.5)" stroke-width="2" fill="none"/>
+        <path class="draw d3" pathLength="1" d="M0,1005 L480,975 L960,1008 L1440,962 L1920,992"
+              stroke="rgba(41,151,255,0.20)" stroke-width="1.5" fill="none"/>
+        <!-- 그리드 노드 -->
+        <g class="node" fill="#2997FF">
+          <circle cx="320" cy="845" r="5"/><circle cx="720" cy="885" r="5"/>
+          <circle cx="1150" cy="825" r="5"/><circle cx="1560" cy="865" r="5"/>
+        </g>
+      </svg>
+      <div class="cover-kicker">전력연구원</div>
+      <h1 class="wordmark"><span>K</span><span>E</span><span>P</span><span>R</span><span>I</span></h1>
+      <p class="tagline">AI 대전환을 위한 <strong>K-전력기술</strong></p>
+      <div class="byline">발표자 이름<i>·</i>소속 부서<i>·</i>2026. 7.</div>
+    </section>
+
+    <!-- S2 · 핵심 숫자 -->
+    <section class="slide metric">
+      <div class="slide-head">
+        <div class="eyebrow">KEPRI in Numbers</div>
+        <h2 class="h2">숫자로 보는 전력연구원</h2>
+      </div>
+      <div class="stats">
+        <div class="stats-cap">인력 현황 · 명</div>
+        <div class="stat hero" data-count-to="657" data-count-delay="420">
+          <div class="num"><span class="count-value">0</span></div>
+          <div class="lab">총인원</div>
+        </div>
+        <div class="stat" data-count-to="531" data-count-delay="560">
+          <div class="num"><span class="count-value">0</span></div>
+          <div class="lab">연구인력</div>
+        </div>
+        <div class="stat" data-count-to="126" data-count-delay="700">
+          <div class="num"><span class="count-value">0</span></div>
+          <div class="lab">지원인력</div>
+        </div>
+      </div>
+      <div class="chart">
+        <div class="chart-top">
+          <div class="chart-title">과제비 추이 <span style="font-weight:400;color:var(--text-3)">· 억원</span></div>
+          <div class="legend">
+            <span><i class="sw-a"></i>총과제비</span>
+            <span><i class="sw-b"></i>당해 과제비</span>
+          </div>
+        </div>
+        <div class="bars">
+          <div class="grp g1">
+            <div class="duo">
+              <div class="bcol"><div class="val">11,008</div><div class="bar bar-a" style="height:460px"></div></div>
+              <div class="bcol"><div class="val val-b">1,704</div><div class="bar bar-b" style="height:71px"></div></div>
+            </div>
+            <div class="xlab"><div class="yr">2022</div><div class="cnt">291개 과제</div></div>
+          </div>
+          <div class="grp g2">
+            <div class="duo">
+              <div class="bcol"><div class="val">9,447</div><div class="bar bar-a" style="height:395px"></div></div>
+              <div class="bcol"><div class="val val-b">2,157</div><div class="bar bar-b" style="height:90px"></div></div>
+            </div>
+            <div class="xlab"><div class="yr">2023</div><div class="cnt">304개 과제</div></div>
+          </div>
+          <div class="grp g3">
+            <div class="duo">
+              <div class="bcol"><div class="val">8,339</div><div class="bar bar-a" style="height:348px"></div></div>
+              <div class="bcol"><div class="val val-b">2,014</div><div class="bar bar-b" style="height:84px"></div></div>
+            </div>
+            <div class="xlab"><div class="yr">2024</div><div class="cnt">255개 과제</div></div>
+          </div>
+          <div class="grp g4">
+            <div class="duo">
+              <div class="bcol"><div class="val">6,983</div><div class="bar bar-a" style="height:292px"></div></div>
+              <div class="bcol"><div class="val val-b">1,601</div><div class="bar bar-b" style="height:67px"></div></div>
+            </div>
+            <div class="xlab"><div class="yr">2025</div><div class="cnt">173개 과제</div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- S3 · 조직도 -->
+    <section class="slide org">
+      <div class="org-head">
+        <div class="eyebrow">Organization</div>
+        <h2 class="h2">1실 8소 2센터</h2>
+      </div>
+      <div class="org-canvas pin">
+        <svg class="org-lines" viewBox="0 0 1920 1080" aria-hidden="true">
+          <line pathLength="1" x1="960" y1="610" x2="960"  y2="280"/>
+          <line pathLength="1" x1="960" y1="610" x2="1295" y2="332"/>
+          <line pathLength="1" x1="960" y1="610" x2="1524" y2="473"/>
+          <line pathLength="1" x1="960" y1="610" x2="1574" y2="657"/>
+          <line pathLength="1" x1="960" y1="610" x2="1429" y2="826"/>
+          <line pathLength="1" x1="960" y1="610" x2="1135" y2="926"/>
+          <line pathLength="1" x1="960" y1="610" x2="785"  y2="926"/>
+          <line pathLength="1" x1="960" y1="610" x2="491"  y2="826"/>
+          <line pathLength="1" x1="960" y1="610" x2="346"  y2="657"/>
+          <line pathLength="1" x1="960" y1="610" x2="396"  y2="473"/>
+          <line pathLength="1" x1="960" y1="610" x2="625"  y2="332"/>
+        </svg>
+        <div class="knode">KEPRI</div>
+        <div class="onode head-office" style="left:960px;top:280px">기획관리실</div>
+        <div class="onode" style="left:1295px;top:332px">전력계통연구소</div>
+        <div class="onode" style="left:1524px;top:473px">차세대배전연구소</div>
+        <div class="onode" style="left:1574px;top:657px">디지털솔루션연구소</div>
+        <div class="onode" style="left:1429px;top:826px">에너지환경연구소</div>
+        <div class="onode" style="left:1135px;top:926px">융복합연구소</div>
+        <div class="onode" style="left:785px;top:926px">안전연구소</div>
+        <div class="onode" style="left:491px;top:826px">신사업기술연구소</div>
+        <div class="onode" style="left:346px;top:657px">AI연구소</div>
+        <div class="onode head-office" style="left:396px;top:473px">연구전력센터</div>
+        <div class="onode head-office" style="left:625px;top:332px">기초전력연구센터</div>
+      </div>
+    </section>
+
+    <!-- S4 · 연구분야 -->
+    <section class="slide fields">
+      <div class="slide-head">
+        <div class="eyebrow">Research</div>
+        <h2 class="h2">4대 연구방향</h2>
+      </div>
+      <div class="grid4">
+        <div class="card">
+          <svg viewBox="0 0 48 48" aria-hidden="true">
+            <circle cx="24" cy="24" r="5"/><circle cx="7" cy="10" r="4"/><circle cx="41" cy="10" r="4"/>
+            <circle cx="7" cy="38" r="4"/><circle cx="41" cy="38" r="4"/>
+            <path d="M10.5 13 L20 20 M37.5 13 L28 20 M10.5 35 L20 28 M37.5 35 L28 28"/>
+          </svg>
+          <h3>계통효율 향상</h3>
+          <div class="rule"></div>
+          <p>효율적이고 안정적인 전력계통 운영기반 구축</p>
+        </div>
+        <div class="card">
+          <svg viewBox="0 0 48 48" aria-hidden="true">
+            <path d="M38 10 C20 10 10 20 10 38 C28 38 38 28 38 10 Z"/>
+            <path d="M10 38 C18 28 26 20 34 14"/>
+          </svg>
+          <h3>탄소중립 선도</h3>
+          <div class="rule"></div>
+          <p>탄소중립 실현을 위한 친환경 전력기술 고도화</p>
+        </div>
+        <div class="card">
+          <svg viewBox="0 0 48 48" aria-hidden="true">
+            <rect x="12" y="12" width="24" height="24" rx="3"/>
+            <rect x="20" y="20" width="8" height="8"/>
+            <path d="M18 12 V5 M30 12 V5 M18 43 V36 M30 43 V36 M12 18 H5 M12 30 H5 M43 18 H36 M43 30 H36"/>
+          </svg>
+          <h3>전력산업 디지털화</h3>
+          <div class="rule"></div>
+          <p>AI 디지털 기술 기반 전력산업 혁신 가속</p>
+        </div>
+        <div class="card">
+          <svg viewBox="0 0 48 48" aria-hidden="true">
+            <path d="M20 10 H10 V38 H38 V28"/>
+            <path d="M26 22 L41 7 M41 7 H31 M41 7 V17"/>
+          </svg>
+          <h3>신사업 확대</h3>
+          <div class="rule"></div>
+          <p>차세대 전력기술 기반 에너지 신사업 창출·확산</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- S5 · 연혁 -->
+    <section class="slide history">
+      <div class="slide-head">
+        <div class="eyebrow">History · Since 1961</div>
+        <h2 class="h2">60년, 기술로 증명한 시간</h2>
+      </div>
+      <div class="timeline">
+        <div class="axis"></div>
+        <div class="tl up" style="left:4%">
+          <div class="lbl"><div class="yr">1961</div><div class="ev">전기시험소로 출범</div></div>
+          <div class="dot"></div>
+        </div>
+        <div class="tl dn" style="left:22.4%">
+          <div class="lbl"><div class="yr">1976</div><div class="ev">기술연구소로 개칭</div></div>
+          <div class="dot"></div>
+        </div>
+        <div class="tl up" style="left:40.8%">
+          <div class="lbl"><div class="yr">1995</div><div class="ev">전력연구원으로 개칭</div></div>
+          <div class="dot"></div>
+        </div>
+        <div class="tl dn" style="left:59.2%">
+          <div class="lbl"><div class="yr">2004</div><div class="ev">765kV 송전선로 국산화</div></div>
+          <div class="dot"></div>
+        </div>
+        <div class="tl up" style="left:77.6%">
+          <div class="lbl"><div class="yr">2013</div><div class="ev">대용량 ESS 계통병입</div></div>
+          <div class="dot"></div>
+        </div>
+        <div class="tl dn" style="left:96%">
+          <div class="lbl"><div class="yr">2021</div><div class="ev">개원 60주년</div></div>
+          <div class="dot"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- S6 · 클로징 -->
+    <section class="slide closing">
+      <h2 class="slogan">차세대 전력망 구축</h2>
+      <h2 class="slogan">에너지 고속도로 건설</h2>
+      <h2 class="slogan">탄소중립 실현</h2>
+      <div class="klogo">KEPRI</div>
+    </section>
+
+  </div>
+</div>
+
+<div class="hud"><span class="counter">1 / 6</span></div>
+
+<script>
+/* ---------- 뷰포트 스케일링 (F11 견고화 🔒) ---------- */
+function fit(){
+  const s = Math.min(innerWidth / 1920, innerHeight / 1080);
+  document.querySelector('.stage').style.transform = `scale(${s})`;
+}
+let _fitRAF;
+function refit(){
+  cancelAnimationFrame(_fitRAF);
+  _fitRAF = requestAnimationFrame(() => requestAnimationFrame(fit)); // 레이아웃 확정 후 측정
+  setTimeout(fit, 120);   // F11 전환 타이밍 보정
+  setTimeout(fit, 400);   // 늦거나 누락되는 최종 resize 대비
+}
+addEventListener('resize', refit);
+addEventListener('fullscreenchange', refit);
+addEventListener('orientationchange', refit);
+if (window.visualViewport) visualViewport.addEventListener('resize', refit);
+fit();
+
+/* ---------- 네비게이션 ---------- */
+const slides  = document.querySelectorAll('.slide');
+const counter = document.querySelector('.hud .counter');
+let i = 0;
+
+function go(n){
+  i = Math.max(0, Math.min(slides.length - 1, n));
+  slides.forEach((s, idx) => s.classList.toggle('active', idx === i));
+  counter.textContent = `${i + 1} / ${slides.length}`;
+  triggerCounters(slides[i]);   // JS 효과: 매 진입마다 reset + retrigger
+}
+
+/* ---------- 카운트업 (재진입 재생: reset → timer 취소 → 재시작) ---------- */
+function triggerCounters(slide){
+  slide.querySelectorAll('[data-count-to]').forEach(host => {
+    const target   = parseFloat(host.dataset.countTo);
+    const duration = parseInt(host.dataset.countDuration) || 1400;
+    const delay    = parseInt(host.dataset.countDelay)    || 380;
+    const valueEl  = host.querySelector('.count-value') || host;
+
+    valueEl.textContent = '0';                    // ① 상태 reset
+    if (valueEl._countRAF) cancelAnimationFrame(valueEl._countRAF);
+    clearTimeout(host._countTO);                  // ② 이전 timer 취소
+    host._countTO = setTimeout(() => {
+      animateCount(valueEl, target, duration);    // ③ 새로 시작
+    }, delay);
+  });
+}
+function animateCount(el, target, duration){
+  const start = performance.now();
+  const ease = t => 1 - Math.pow(1 - t, 4);       // easeOutQuart
+  function tick(now){
+    const t = Math.max(0, Math.min(1, (now - start) / duration));
+    el.textContent = Math.round(target * ease(t)).toLocaleString('en');
+    if (t < 1) el._countRAF = requestAnimationFrame(tick);
+  }
+  if (el._countRAF) cancelAnimationFrame(el._countRAF);
+  el._countRAF = requestAnimationFrame(tick);
+}
+
+/* ---------- 레이저 포인터 ---------- */
+const laser = document.createElement('div');
+laser.className = 'laser';
+document.body.appendChild(laser);
+let laserOn = false;
+function toggleLaser(state){
+  laserOn = (state === undefined) ? !laserOn : state;
+  laser.classList.toggle('active', laserOn);
+  document.body.classList.toggle('laser-mode', laserOn);
+}
+addEventListener('mousemove', (e) => {
+  if (!laserOn) return;
+  laser.style.left = e.clientX + 'px';
+  laser.style.top  = e.clientY + 'px';
+});
+
+/* ---------- 키보드 ---------- */
+addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); go(i + 1); }
+  if (e.key === 'ArrowLeft'  || e.key === 'PageUp')                    { e.preventDefault(); go(i - 1); }
+  if (e.key === 'Home') go(0);
+  if (e.key === 'End')  go(slides.length - 1);
+  if (e.key === 'l' || e.key === 'L') toggleLaser();
+  if (e.key === 'Escape' && laserOn)  toggleLaser(false);
+});
+
+/* 첫 슬라이드도 진입 애니메이션이 재생되도록, 렌더 후 active 부여 (#N 해시로 딥링크 가능) */
+const _h = parseInt(location.hash.slice(1));
+requestAnimationFrame(() => requestAnimationFrame(() => go(isNaN(_h) ? 0 : _h - 1)));
+</script>
+</body>
+</html>
